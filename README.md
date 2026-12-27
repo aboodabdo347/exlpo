@@ -57,6 +57,25 @@ Notes:
 - Tested on PS4 14.05 (base model). Not tested on PS4 Pro.
 - In 10 attempts, 8 worked on the first try.
 
+### 3. Speedups (pre-race only)
+
+Only the phases before the DCE race were optimized; `doRace`, the 35-park sigprocmask,
+QMODE/GETSOCK and STAGE14 are byte-identical to the build above.
+
+- **MC-ENUM batched**: `mincore()` runs in batches of 48 probes per ROP trigger instead of
+  one syscall per page (~500 ms -> ~80 ms; runs 2x for the marker scans + once over
+  the 18432 pages for the 36 park workers: ~1.2 s -> ~0.2 s).
+- **Marker scan (w1/w2)**: socket readability check (`write()` return == 8, stored in RES)
+  and the JS page read are interleaved in batches of 16 pages, so the page is read right
+  after being checked; page searched with `Uint32Array.indexOf(sLo)`. scan w2: ~1.77 s -> ~0.12 s.
+- **Park marker scan**: same interleaved batch scheme (before: 1.18 s enum + 1.07 s scan -> 0.61 s total).
+- **Gadget scan**: fast path with the known WebKit 14.05 offsets when a byte check passes
+  (~440 ms -> ~10 ms); falls back to the original full module search otherwise.
+
+Measured on the same console (PS4 Fat/Slim, 14.05): IFRAME -> race went from ~7.95 s to
+~2.73 s (~65% less time, ~2.9x faster). Total scan times vary a bit per boot with the
+number of mapped pages.
+
 ## f.ttf
 
 Upstream repository does not include `f.ttf` (it 404s on the original GitHub Pages).
