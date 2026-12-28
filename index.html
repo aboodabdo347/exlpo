@@ -1128,7 +1128,8 @@ function run(){
                     var wHold=rig1.rpc("fire",s1Lo,s1Hi);
                     var dl=Date.now()+1000;
                     while((RW.read32(FLG2)>>>0)!==1 && Date.now()<dl){}
-                    busyWait(0.4);
+                    var flg2Time=Date.now()-tH0;
+                    busyWait(Math.max(0.2, Math.min(0.8, flg2Time*0.1)));
                     var pfires=[];
                     for(var fi=0; fi<pn; fi++){
                       RW.write64(parkRigs[fi].rig.F,0xdeadbeefn);
