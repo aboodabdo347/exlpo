@@ -1006,8 +1006,9 @@ function run(){
                   plog("X1408S-PAYMAP","pay=0x"+PAY.toString(16));
                   // safe fileops table at 0x7000: every slot returns 0 (NOOP_UC)
                   var SAFE_OPS=0x7000n;
-                  for(var soAddr=SAFE_OPS; soAddr<SAFE_OPS+0x200n; soAddr+=0x30n){
-                    for(var so6=0;so6<6;so6++) RW.write64(soAddr+BigInt(so6*8), NOOP_UC);
+                  RW.setWindow(SAFE_OPS); var soBase=Number(SAFE_OPS-RW.base);
+                  for(var soOff=0; soOff<0x200; soOff+=0x30){
+                    for(var so6=0;so6<6;so6++) RW.view.setBigUint64(soBase+soOff+so6*8, NOOP_UC, true);
                   }
                   for(var sfk=2; sfk<=64; sfk++){
                     var sfa=BigInt(sfk)*0x4000n;
