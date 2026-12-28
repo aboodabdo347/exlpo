@@ -106,6 +106,13 @@ function run(){
       var en="B".padEnd(L,"B");
       if(checkB()){ owner=en; ownerName="PADEND"; ownerLen=dv.getUint32(4,true); }
     }
+    if(!owner){
+      for(var rep2=0; rep2<64 && !owner; rep2++){
+        var s2="C".repeat(848);
+        if(checkB()){ owner=s2; ownerName="REPEAT2"; ownerLen=dv.getUint32(4,true); break; }
+        s2=null;
+      }
+    }
     if(!owner){ plog("X1408S-MISS","last="+hx(u8,0,48)); return; }
     plog("X1408S-STR","name="+ownerName+" len="+ownerLen+" h="+hx(u8,0,40));
     function rawRead(addr, n){
