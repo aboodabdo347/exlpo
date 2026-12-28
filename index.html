@@ -1185,9 +1185,9 @@ function run(){
                     var TS=PAD+0xf00n;
                     RW.write64(TS,0n); RW.write64(TS+8n,1000000n);
                     var postCalls=[];
-                    for(var cyc=0; cyc<24; cyc++){
+                    for(var cyc=0; cyc<10; cyc++){
                       postCalls.push({num:240,args:[TS,0n]});
-                      for(var pj=0; pj<16; pj++) postCalls.push({num:20,args:[]});
+                      for(var pj=0; pj<8; pj++) postCalls.push({num:20,args:[]});
                     }
                     postCalls.push({num:999,args:[],save:rig2.F+0x10n});
                     var rf=await doRace(idc++,raceCalls,postCalls,0.1,delayC,preCalls);
