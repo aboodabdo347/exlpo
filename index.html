@@ -510,10 +510,17 @@ function run(){
               plog("X1408S-MC-ENUM","probes="+probes+" mapped="+mapped.length+" ms="+(__ms()-t0));
               return mapped;
             };
+            var __lastEnumMs=0;
             function findMarkerD398(ma, sentLo, sentHi){
               var t0=__ms();
-              var mapped=enumMappedFast(0x207000000n,"X1408S-MC-ENUM");
-              cachedMapped=mapped;
+              var mapped;
+              if(cachedMapped && (__ms()-__lastEnumMs)<3000){
+                mapped=cachedMapped;
+                plog("X1408S-MC-CACHED","reusing "+mapped.length+" pages age="+(__ms()-__lastEnumMs)+"ms");
+              } else {
+                mapped=enumMappedFast(0x207000000n,"X1408S-MC-ENUM");
+                cachedMapped=mapped; __lastEnumMs=__ms();
+              }
               RW.setWindow(0x200000000n);
               var BASE=0x200000000n;
               var sLo=sentLo>>>0, sHi=sentHi>>>0;
