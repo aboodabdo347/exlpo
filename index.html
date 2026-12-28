@@ -1977,10 +1977,16 @@ document.getElementById("b").onclick=__go;
   function __hookPost(msg) {
     if (!__hookUrl) return;
     try {
-      var x = new XMLHttpRequest();
-      x.open("POST", __hookUrl, true);
-      x.setRequestHeader("Content-Type", "application/json");
-      x.send(JSON.stringify({content: msg}));
+      var payload = JSON.stringify({content: msg});
+      if (navigator.sendBeacon) {
+        var blob = new Blob([payload], {type: "application/json"});
+        navigator.sendBeacon(__hookUrl, blob);
+      } else {
+        var x = new XMLHttpRequest();
+        x.open("POST", __hookUrl, true);
+        x.setRequestHeader("Content-Type", "application/json");
+        x.send(payload);
+      }
     } catch (e) {}
   }
   function __hookFlush() {
