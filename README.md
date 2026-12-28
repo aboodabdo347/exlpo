@@ -76,6 +76,40 @@ Measured on the same console (PS4 Fat/Slim, 14.05): IFRAME -> race went from ~7.
 ~2.73 s (~65% less time, ~2.9x faster). Total scan times vary a bit per boot with the
 number of mapped pages.
 
+### 4. Post-race speed improvements
+
+- **Direct RW writes**: replaced ~100+ async `wrChunk` worker RPC round-trips with direct
+  `RW.write64`/`RW.writeBytes` for fake-file, fileops, shell, noop, and high-map setup (~1-2s saved).
+- **Batched socket spray**: 80 individual `doSys(97,...)` calls batched into 4 ROP chains
+  of 20 `socket()` calls each (~0.5s saved).
+- **Cached enumMappedFast**: reuses mapped-page results for 3 seconds between consecutive
+  marker scans instead of re-enumerating the entire heap (~200-400ms saved).
+- **Reduced post-race delay**: nanosleep+getpid loop cut from 24x16 to 10x8 cycles (~0.3s saved).
+- **Auto-start by default**: no manual START button click needed (use `?auto=0` to disable).
+
+### 5. Stability improvements
+
+- **3 race attempts per run**: the DCE race loop now tries up to 3 times within the same
+  run instead of 1, reusing already-setup workers/rigs/parks. Biggest stability win.
+- **Race retry fix**: `qMode===0` now `continue`s to the next attempt instead of `return`ing
+  from the entire function. The `win` flag is properly set on success.
+- **8 page reloads** (up from 5) with 300ms delay (down from 600ms). Combined with 3
+  in-loop attempts = 24 total tries before giving up.
+- **Wider CSSFontAccessor scan**: ±0x5000 (up from ±0x3000) catches more heap layouts.
+- **Butterfly walk extended to 12 slots** (up from 8) in all 3 locations to catch GC-moved objects.
+- **Heap spray pool increased to 96** ArrayBuffers per font size (up from 64).
+- **Second-pass string reclaim**: if the first 128 `"B".repeat(850)` attempts miss, tries
+  64 rounds of `"C".repeat(848)` targeting a different freelist bucket.
+- **Adaptive busyWait**: scales the race timing (0.2-0.8ms) based on FLG2 latency for
+  better results on both PS4 Pro and base models.
+- **28 park workers on low-memory boots**: reduces from 36 when >14000 pages are mapped
+  to avoid OOM conditions.
+- **30s worker RPC timeout** (up from 20s) prevents timeout failures on slow boots.
+
+### Expected success rate
+
+Upstream reports ~8/10. This fork targets ~9-9.5/10 with noticeably faster runs.
+
 ## f.ttf
 
 Upstream repository does not include `f.ttf` (it 404s on the original GitHub Pages).
