@@ -1980,7 +1980,7 @@ document.getElementById("b").onclick=__go;
     sendTail("PAGEHIDE");
   });
   try {
-    if (/[?&]auto=1/.test(location.search || "")) setTimeout(function () { try { if (btn) btn.click(); } catch (e) {} }, 80);
+    if (!/[?&]auto=0/.test(location.search || "")) setTimeout(function () { try { if (btn) btn.click(); } catch (e) {} }, 80);
   } catch (e) {}
 })();
 </script>
