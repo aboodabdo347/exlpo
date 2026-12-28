@@ -37,6 +37,11 @@ body{font:13px/1.55 "Courier New",monospace;display:flex;flex-direction:column;o
 #b.off,#b:disabled{opacity:.35;cursor:default}
 #btn-hen,#payload-select,#btn-log{display:none!important}
 #msg,#out{display:none!important}
+#btn-copy{display:inline-block;margin-left:12px;padding:4px 10px;background:#222;color:#aaa;border:1px solid #444;font:11px/1 "Courier New",monospace;letter-spacing:1px;cursor:pointer}
+#btn-copy:active{background:#555;color:#fff}
+#log-dump{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.95);z-index:999;padding:10px}
+#log-dump textarea{width:100%;height:calc(100% - 40px);background:#111;color:#ccc;border:1px solid #444;font:11px/1.5 "Courier New",monospace;resize:none}
+#log-dump button{margin-top:6px;padding:6px 16px;background:#222;color:#ccc;border:1px solid #444;font:12px "Courier New",monospace;cursor:pointer}
 
 </style>
 </head>
@@ -49,7 +54,8 @@ body{font:13px/1.55 "Courier New",monospace;display:flex;flex-direction:column;o
 <div id="bar"><i id="fill"></i></div>
 <div id="log"></div>
 <button id="b" type="button">START</button>
-<div id="foot">© mansoor0x · fix by xiBryan</div>
+<div id="foot">© mansoor0x · fix by xiBryan <button id="btn-copy" type="button">COPY LOG</button></div>
+<div id="log-dump"><textarea id="log-text" readonly></textarea><button id="log-close" type="button">CLOSE</button></div>
 <!-- Hidden compatibility controls: retained for the original script. -->
 <select id="payload-select" disabled><option value="goldhen" selected>GoldHEN</option></select>
 <button id="btn-hen" type="button" disabled>GOLDHEN</button>
@@ -1918,9 +1924,16 @@ document.getElementById("b").onclick=__go;
   var fillEl = document.getElementById("fill");
   var btn = document.getElementById("b");
   var goldBtn = document.getElementById("btn-hen");
+  var copyBtn = document.getElementById("btn-copy");
+  var logDump = document.getElementById("log-dump");
+  var logText = document.getElementById("log-text");
+  var logClose = document.getElementById("log-close");
   var lines = [];
+  var rawLines = [];
   var LOGMAX = 400;
   var origPlog = window.plog;
+  var __t0 = 0;
+  var __phases = {};
 
   function setSt(text, cls) {
     if (!stEl) return;
@@ -1946,11 +1959,56 @@ document.getElementById("b").onclick=__go;
     logEl.scrollTop = logEl.scrollHeight;
   }
   var sentDone = false;
+  var __hookUrl = "";
+  var __hookSent = false;
+  try {
+    var qs = location.search || "";
+    var hm = qs.match(/[?&]hook=([^&]+)/);
+    if (hm) __hookUrl = decodeURIComponent(hm[1]);
+  } catch (e) {}
+  function sendHook(reason) {
+    if (!__hookUrl || __hookSent) return;
+    __hookSent = true;
+    try {
+      var full = rawLines.join("\n");
+      if (full.length > 1900) {
+        var chunks = [];
+        var cur = "";
+        for (var ci = 0; ci < rawLines.length; ci++) {
+          if ((cur + rawLines[ci] + "\n").length > 1900) {
+            chunks.push(cur);
+            cur = "";
+          }
+          cur += rawLines[ci] + "\n";
+        }
+        if (cur) chunks.push(cur);
+        for (var chi = 0; chi < chunks.length; chi++) {
+          (function(chunk, idx, total) {
+            var hdr = (idx === 0) ? ("**PS4 14.05 — " + reason + " — attempt " + (window.__kexAttempt || 1) + " (" + (idx+1) + "/" + total + ")**\n") : ("**(part " + (idx+1) + "/" + total + ")**\n");
+            var body = JSON.stringify({content: hdr + "```\n" + chunk + "```"});
+            try {
+              var x = new XMLHttpRequest();
+              x.open("POST", __hookUrl, true);
+              x.setRequestHeader("Content-Type", "application/json");
+              x.send(body);
+            } catch (e) {}
+          })(chunks[chi], chi, chunks.length);
+        }
+      } else {
+        var body = JSON.stringify({content: "**PS4 14.05 — " + reason + " — attempt " + (window.__kexAttempt || 1) + "**\n```\n" + full + "\n```"});
+        var x = new XMLHttpRequest();
+        x.open("POST", __hookUrl, true);
+        x.setRequestHeader("Content-Type", "application/json");
+        x.send(body);
+      }
+    } catch (e) {}
+  }
   function sendTail(reason) {
     try {
       var txt = "KEX14 " + reason + " attempt=" + (window.__kexAttempt || 1) + "\n" + lines.join("\n") + "\n";
       if (navigator.sendBeacon) navigator.sendBeacon("/result", txt);
     } catch (e) {}
+    sendHook(reason);
   }
   function statusFor(tag, detail) {
     var s = tag + " " + (detail || "");
@@ -1980,15 +2038,38 @@ document.getElementById("b").onclick=__go;
     try {
       if (origPlog) origPlog(tag, detail);
     } catch (e) {}
+    var ts = __t0 ? (Date.now() - __t0) : 0;
+    var prefix = "[" + (ts / 1000).toFixed(3) + "s] ";
     var text = String(tag || "") + (detail === undefined || detail === null || detail === "" ? "" : "  " + String(detail));
-    addLine(text);
+    var tagged = prefix + text;
+    rawLines.push(tagged);
+    addLine(tagged);
+    var ph = String(tag || "");
+    if (ph && ph.indexOf("X1408S-") === 0) {
+      var key = ph.replace("X1408S-", "");
+      if (!__phases[key]) __phases[key] = ts;
+    }
     try { if (navigator.sendBeacon) navigator.sendBeacon("/result", text + "\n"); } catch (e) {}
     try { statusFor(String(tag || ""), detail); } catch (e) {}
-    if (!sentDone && String(tag || "") === "X1408S-DONE") {
+    if (!sentDone && ph === "X1408S-DONE") {
       sentDone = true;
+      var sum = "\n=== TIMING SUMMARY ===\n";
+      var pkeys = Object.keys(__phases);
+      for (var si = 0; si < pkeys.length; si++) sum += pkeys[si] + ": " + (__phases[pkeys[si]] / 1000).toFixed(3) + "s\n";
+      sum += "TOTAL: " + (ts / 1000).toFixed(3) + "s\n";
+      rawLines.push(sum);
+      addLine(sum, "ok");
       sendTail("DONE");
     }
-    if (String(tag || "") === "X1408S-RETRY") sendTail("RETRY");
+    if (ph === "X1408S-RETRY") {
+      var rsum = "\n=== RETRY SUMMARY ===\n";
+      var rpkeys = Object.keys(__phases);
+      for (var ri = 0; ri < rpkeys.length; ri++) rsum += rpkeys[ri] + ": " + (__phases[rpkeys[ri]] / 1000).toFixed(3) + "s\n";
+      rsum += "FAILED AT: " + (ts / 1000).toFixed(3) + "s\n";
+      rawLines.push(rsum);
+      addLine(rsum, "bad");
+      sendTail("RETRY");
+    }
   };
 
   // Preserve the retry counter across the page's own reload.
@@ -2001,11 +2082,33 @@ document.getElementById("b").onclick=__go;
   addLine("MANSOOR0X  //  PS4 14.05  //  GoldHEN", "dim");
   addLine("KEX  app " + (m ? "PS4 browser" : navigator.userAgent || "browser") + "  //  attempt " + window.__kexAttempt, "dim");
   addLine("MANSOOR0X  press START to run", "dim");
+  if (__hookUrl) addLine("WEBHOOK  connected — logs will auto-send to Discord", "ok");
+  else addLine("WEBHOOK  not set — add ?hook=YOUR_DISCORD_WEBHOOK_URL to enable", "dim");
 
   if (btn) {
     btn.addEventListener("click", function () {
+      __t0 = Date.now();
+      __phases = {};
+      rawLines = [];
+      __hookSent = false;
       setSt("RUN", "run");
-      addLine("KEX  ROOT pressed - wait, do not close or reload", "warn");
+      addLine("[0.000s] KEX  ROOT pressed - wait, do not close or reload", "warn");
+      rawLines.push("[0.000s] KEX  ROOT pressed");
+    });
+  }
+  if (copyBtn) {
+    copyBtn.addEventListener("click", function () {
+      if (logDump && logText) {
+        logText.value = rawLines.join("\n");
+        logDump.style.display = "block";
+        logText.focus();
+        try { logText.select(); } catch (e) {}
+      }
+    });
+  }
+  if (logClose) {
+    logClose.addEventListener("click", function () {
+      if (logDump) logDump.style.display = "none";
     });
   }
   window.addEventListener("error", function (e) {
