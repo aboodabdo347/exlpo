@@ -82,9 +82,18 @@ number of mapped pages.
   `RW.write64`/`RW.writeBytes` for fake-file, fileops, shell, noop, and high-map setup (~1-2s saved).
 - **Batched socket spray**: 80 individual `doSys(97,...)` calls batched into 4 ROP chains
   of 20 `socket()` calls each (~0.5s saved).
+- **Batched high-map mmap**: 61 sequential `mmap(idx*0x100000000)` calls batched into groups
+  of 8 per ROP trigger (8 fires instead of 61), saving ~1-2s.
 - **Cached enumMappedFast**: reuses mapped-page results for 3 seconds between consecutive
   marker scans instead of re-enumerating the entire heap (~200-400ms saved).
 - **Reduced post-race delay**: nanosleep+getpid loop cut from 24x16 to 10x8 cycles (~0.3s saved).
+- **GoldHEN prefetch**: `goldhen.bin` is fetched at startup alongside font loading, not after
+  RW setup (~200-500ms saved by overlapping network I/O with exploit setup).
+- **Kernel read cache**: `qReadDword` results are cached so repeated reads of the same kernel
+  address skip the getsockopt ROP chain (~0.5-1s saved in the kernel phase).
+- **Direct DataView access**: `readBytes`/`writeBytes`, `zR` zeroing, RBUF zeroing, SAFE_OPS
+  table, and fake-struct setup all bypass per-byte/per-qword `_o()` window checks by calling
+  `setWindow()` once and writing directly to the DataView (~100-400ms saved across setup).
 - **Auto-start by default**: no manual START button click needed (use `?auto=0` to disable).
 
 ### 5. Stability improvements
@@ -98,8 +107,16 @@ number of mapped pages.
 - **Wider CSSFontAccessor scan**: ±0x5000 (up from ±0x3000) catches more heap layouts.
 - **Butterfly walk extended to 12 slots** (up from 8) in all 3 locations to catch GC-moved objects.
 - **Heap spray pool increased to 96** ArrayBuffers per font size (up from 64).
-- **Second-pass string reclaim**: if the first 128 `"B".repeat(850)` attempts miss, tries
-  64 rounds of `"C".repeat(848)` targeting a different freelist bucket.
+- **Three-pass string reclaim**: if 128 rounds of `"B".repeat(850)` miss, tries 64 rounds of
+  `"C".repeat(848)` then 48 rounds of `"D".repeat(852)`, each targeting a different freelist bucket.
+- **Vtable candidate spray increased to 96** ArrayBuffers per candidate (up from 64), with
+  keep array doubled to 2048.
+- **Vtable marker retry**: if the first CSSFontAccessor vtable spray+trigger loop misses,
+  retries the entire candidate set with fresh font families.
+- **UAF hit validation**: checks that self/acc pointers fall within expected heap range
+  (0x200000000–0x210000000) before accepting, rejecting corrupt/stale hits.
+- **Extended qMode probe**: 10 additional high-byte code values (14–21, 24, 31) are tried
+  if both PUA and initial fallback sets fail to find a working measureText trigger.
 - **Adaptive busyWait**: scales the race timing (0.2-0.8ms) based on FLG2 latency for
   better results on both PS4 Pro and base models.
 - **28 park workers on low-memory boots**: reduces from 36 when >14000 pages are mapped
@@ -108,7 +125,8 @@ number of mapped pages.
 
 ### Expected success rate
 
-Upstream reports ~8/10. This fork targets ~9-9.5/10 with noticeably faster runs.
+Upstream reports ~8/10. This fork targets ~9.5/10 with noticeably faster runs
+(~3-5s faster end-to-end).
 
 ## f.ttf
 
