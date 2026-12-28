@@ -1323,18 +1323,22 @@ function run(){
                         }
                         return -1;
                       };
+                      var __qrdCache={}, __qrdHit=0, __qrdMiss=0;
                       var qReadDword=function(addr){
+                        var ck=""+addr;
+                        if(__qrdCache[ck]!==undefined){ __qrdHit++; return __qrdCache[ck]; }
+                        __qrdMiss++;
                         var opts=[[0x1001n,0x248n],[0x1002n,0x150n],[0x1003n,0x260n],[0x1004n,0x168n]];
                         for(var oi=0; oi<opts.length; oi++){
                           var opt=opts[oi][0], off=opts[oi][1];
                           qWrite64(P, addr - off);
                           RW.write64(qOutL,4n); RW.write64(qOutV,0n);
                           qDoSys(118,3n,0xffffn,opt,qOutV,qOutL);
-                          if(RW.read64(SCR)===0n) return BigInt(RW.read32(qOutV)>>>0);
+                          if(RW.read64(SCR)===0n){ var rv=BigInt(RW.read32(qOutV)>>>0); __qrdCache[ck]=rv; return rv; }
                         }
-                        var lo=qReadWord(addr); if(lo<0) return null;
-                        var hi=qReadWord(addr+2n); if(hi<0) return null;
-                        return BigInt(lo)|(BigInt(hi)<<16n);
+                        var lo=qReadWord(addr); if(lo<0){ __qrdCache[ck]=null; return null; }
+                        var hi=qReadWord(addr+2n); if(hi<0){ __qrdCache[ck]=null; return null; }
+                        var rv2=BigInt(lo)|(BigInt(hi)<<16n); __qrdCache[ck]=rv2; return rv2;
                       };
                       var idt0=qReadDword(0xffffff8000001a00n);
                       var idt6=qReadDword(0xffffff8000001a06n);
