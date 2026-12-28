@@ -1057,20 +1057,31 @@ function run(){
                   if(pIdx.length===0 || pIdx[pIdx.length-1]!==16){ plog("X1408S-ABORT","pers"); return; }
                   var highMap=[];
                   var highOk=true;
-                  for(var mk=1; mk<=64; mk++){ if(mk===2 || mk===7 || mk===16) continue;
-                    var ha=BigInt(mk)*0x100000000n;
-                    RW.write64(rig2.F,0n);
-                    wBuildCalls(rig2,[{num:477,args:[ha,0x4000n,7n,0x1002n,-1n,0n],save:rig2.F}],0n,0n,rig2.F+0x30n,0);
+                  var hmSlots=[];
+                  for(var mk=1; mk<=64; mk++){ if(mk===2 || mk===7 || mk===16) continue; hmSlots.push(mk); }
+                  var HM_BATCH=8, HMSTORE=baseAddr+0x3800n;
+                  for(var hmB=0; hmB<hmSlots.length; hmB+=HM_BATCH){
+                    var hmCnt=Math.min(HM_BATCH, hmSlots.length-hmB);
+                    var hmCalls=[];
+                    for(var hmJ=0; hmJ<hmCnt; hmJ++){
+                      hmCalls.push({num:477,args:[BigInt(hmSlots[hmB+hmJ])*0x100000000n,0x4000n,7n,0x1002n,-1n,0n],save:HMSTORE+BigInt(hmJ*8)});
+                    }
+                    for(var hmZ=0; hmZ<hmCnt; hmZ++) RW.write64(HMSTORE+BigInt(hmZ*8),0n);
+                    wBuildCalls(rig2,hmCalls,0n,0n,rig2.F+0x30n,0);
                     await rig2.rpc("fire",s2Lo,s2Hi);
-                    var hrv=RW.read64(rig2.F);
-                    if(hrv!==ha){ highOk=false; highMap.push(mk+":BAD:0x"+hrv.toString(16)); }
-                    else {
-                      RW.write64(ha+0x08n, SAFE_OPS);
-                      RW.write32(ha+0x24n, 3);
-                      RW.write32(ha+0x28n, 1);
-                      var hv8=RW.read64(ha+8n), hv24a=RW.read32(ha+0x24n)>>>0, hv24b=RW.read32(ha+0x28n)>>>0;
-                      if(hv8!==SAFE_OPS || hv24a!==3 || hv24b!==1){ highOk=false; highMap.push(mk+":VBAD:0x"+hv8.toString(16)+"/"+hv24a+"/"+hv24b); }
-                      else highMap.push(mk+":OK");
+                    for(var hmR=0; hmR<hmCnt; hmR++){
+                      var mk=hmSlots[hmB+hmR];
+                      var ha=BigInt(mk)*0x100000000n;
+                      var hrv=RW.read64(HMSTORE+BigInt(hmR*8));
+                      if(hrv!==ha){ highOk=false; highMap.push(mk+":BAD:0x"+hrv.toString(16)); }
+                      else {
+                        RW.write64(ha+0x08n, SAFE_OPS);
+                        RW.write32(ha+0x24n, 3);
+                        RW.write32(ha+0x28n, 1);
+                        var hv8=RW.read64(ha+8n), hv24a=RW.read32(ha+0x24n)>>>0, hv24b=RW.read32(ha+0x28n)>>>0;
+                        if(hv8!==SAFE_OPS || hv24a!==3 || hv24b!==1){ highOk=false; highMap.push(mk+":VBAD:0x"+hv8.toString(16)+"/"+hv24a+"/"+hv24b); }
+                        else highMap.push(mk+":OK");
+                      }
                     }
                   }
                   plog("X1408S-HIMAP", highMap.join("|"));
