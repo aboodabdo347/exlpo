@@ -385,8 +385,8 @@ function run(){
               write16:function(addr,v){ var o=this._o(addr); this.view.setUint16(o,v&0xffff,true); },
               write32:function(addr,v){ var o=this._o(addr); this.view.setUint32(o,v>>>0,true); },
               write64:function(addr,v){ var o=this._o(addr); this.view.setBigUint64(o,BigInt(v),true); },
-              readBytes:function(addr,n){ var out=new Uint8Array(n); for(var i=0;i<n;i++){ out[i]=this.read8(addr+BigInt(i)); } return out; },
-              writeBytes:function(addr,arr){ for(var i=0;i<arr.length;i++){ this.write8(addr+BigInt(i),arr[i]); } }
+              readBytes:function(addr,n){ var out=new Uint8Array(n); this.setWindow(addr); var o0=Number(addr-this.base); for(var i=0;i<n;i++) out[i]=this.view.getUint8(o0+i); return out; },
+              writeBytes:function(addr,arr){ this.setWindow(addr); var o0=Number(addr-this.base); for(var i=0;i<arr.length;i++) this.view.setUint8(o0+i,arr[i]); }
             };
             RW.setWindow(heapBase);
             var tAddr=B+0x300n;
