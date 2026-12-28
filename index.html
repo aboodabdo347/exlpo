@@ -858,7 +858,7 @@ function run(){
                     plog("X1408S-MC-FOUND","found="+found+"/"+list.length+" ms="+(__ms()-t0));
                     return res;
                   };
-                  var PARK_N=36;
+                  var PARK_N=(cachedMapped && cachedMapped.length>14000)?28:36;
                   var parkSpecs=new Array(PARK_N);
                   await Promise.all(Array.apply(null,{length:PARK_N}).map(function(_,piw){
                     return (async function(){
