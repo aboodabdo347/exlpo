@@ -1282,6 +1282,14 @@ function run(){
                         RW.write64(SCR,0n); qDoSysCode(fbCodes[fi],20,0n,0n,0n,0n,0n);
                         var okfb=(RW.read64(SCR)===expectPid); fbLog.push(okfb?1:0); if(okfb) qGoodHi.push(fbHi[fi]);
                       }
+                      if(qGoodHi.length===0){
+                        var extHi=[14,15,16,17,18,19,20,21,24,31];
+                        for(var efi=0; efi<extHi.length; efi++){
+                          var ec=(extHi[efi]<<8)|0x42;
+                          RW.write64(SCR,0n); qDoSysCode(ec,20,0n,0n,0n,0n,0n);
+                          if(RW.read64(SCR)===expectPid) qGoodHi.push(extHi[efi]);
+                        }
+                      }
                       if(qGoodHi.length>0) qMode=2;
                     }
                     var qUsed={}; for(var ui=0; ui<puaCodes.length; ui++) qUsed[puaCodes[ui]]=1;
