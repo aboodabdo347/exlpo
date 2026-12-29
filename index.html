@@ -808,6 +808,7 @@ function run(){
                     var tH0=Date.now();
                     doSys(54,fd398,0xc0308203n,A1,0n,0n,pg398++);
                     var rvHold=RW.read64(SCR);
+                    _hk("[28h] hold rv=0x"+rvHold.toString(16));
                     RW.write64(RF1,rvHold);
                     var c2=[];
                     if(preCalls){ for(var pp=0;pp<preCalls.length;pp++) c2.push(preCalls[pp]); }
@@ -824,6 +825,7 @@ function run(){
                     var rvCre=RW.read64(SCR);
                     var a8v=RW.read64(A0+8n), a10v=RW.read64(A0+0x10n);
                     var rvDel=RW.read64(RF2);
+                    _hk("[28c] hold=0x"+rvHold.toString(16)+" del=0x"+rvDel.toString(16)+" cre=0x"+rvCre.toString(16)+" a8=0x"+a8v.toString(16)+" a10=0x"+a10v.toString(16));
                     return {pAll:true,rvHold:rvHold,rvHold2:0n,rvDel:rvDel,rvCre:rvCre,a8:a8v,a10:a10v,w2to:false,hto:false,holdMs:Date.now()-tH0,dtC:dtC,evH:-1,w2Ms:0,w2wms:-1,hwms:-1,rvDel2:0n,rvCre2:0n};
                   };
                   var idc=0x21, win=false;
