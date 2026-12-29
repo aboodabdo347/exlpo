@@ -598,7 +598,7 @@ function run(){
                       var stub=(c.num===999)?(mp-0x5a70n):(mp+BigInt(SYSOFF[c.num]));
                       for(var ai=0;ai<c.args.length&&ai<6;ai++){W(ag[ai]);W(c.args[ai]);}
                       W(GD_POP_RAX);W(stub);W(GD_JMP_RAX);
-                      if(c.save){W(GD_POP_RDI);W(c.save);W(GD_MRSP_RDI);}
+                      if(c.save){W(GD_POP_RDX);W(c.save);W(GD_MOV_RDX_RAX);}
                     }
                     W(GD_POP_RDX);W(SCR);W(GD_MOV_RDX_RAX);W(GD_POP_RCX);
                     for(var ti=0;ti<tailC.length;ti++) W(tailC[ti]);
