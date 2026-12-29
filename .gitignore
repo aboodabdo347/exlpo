@@ -1,2 +1,7 @@
 .env
 config.js
+node_modules/
+ps4.log
+package.json
+package-lock.json
+dev_server.js

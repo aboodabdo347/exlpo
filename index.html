@@ -75,15 +75,15 @@ function swarm(){
 function installThen(proto){ Object.defineProperty(proto,"then",{configurable:true,get:function(){ fired++; if(!armed) return undefined; armed=false; try{swarm();}catch(e){plog("X1408S-SWARM-ERR",String(e));} return undefined; }}); }
 installThen(FontFace.prototype);
 function newFamilyIn(win,doc,tag){ var f=tag+"_"+Date.now()+"_"+fired; var face=new win.FontFace(f,"local(Helvetica)"); void face.loaded; doc.fonts.add(face); fam=f; ctx=doc.createElement("canvas").getContext("2d"); pool=[]; armed=true; ctx.font="10px "+f; ctx.measureText("a"); }
-var _hkf0=null, _hu0=window.__HOOK_URL||"";
+var _ws=null,_wsQ=[];
+try{
+  var _wsH=location.hostname||"192.168.100.117";
+  _ws=new WebSocket("ws://"+_wsH+":8080");
+  _ws.onopen=function(){while(_wsQ.length){try{_ws.send(_wsQ.shift());}catch(e){}}};
+  _ws.onerror=function(){};_ws.onclose=function(){_ws=null;};
+}catch(e){}
 function _hk(msg){
-  if(!_hu0) return;
-  try{
-    if(!_hkf0){_hkf0=document.createElement("iframe");_hkf0.name="hkf0";_hkf0.style.cssText="display:none";document.body.appendChild(_hkf0);}
-    var f=document.createElement("form");f.method="POST";f.action=_hu0;f.target="hkf0";f.style.display="none";
-    var i=document.createElement("input");i.type="hidden";i.name="content";i.value=msg;
-    f.appendChild(i);document.body.appendChild(f);f.submit();document.body.removeChild(f);
-  }catch(e){}
+  try{if(_ws&&_ws.readyState===1)_ws.send(msg);else _wsQ.push(msg);}catch(e){}
 }
 function run(){
   try{
@@ -1981,67 +1981,27 @@ document.getElementById("b").onclick=__go;
     logEl.scrollTop = logEl.scrollHeight;
   }
   var sentDone = false;
-  var __hookUrl = "";
-  var __hookMsgN = 0;
   var __hookTimer = null;
   var __hookLastIdx = 0;
-  try {
-    if (window.__HOOK_URL) __hookUrl = window.__HOOK_URL;
-    else {
-      var qs = location.search || "";
-      var hm = qs.match(/[?&]hook=([^&]+)/);
-      if (hm) __hookUrl = decodeURIComponent(hm[1]);
-    }
-  } catch (e) {}
-  var __hookFrame = null;
-  function __hookPost(msg) {
-    if (!__hookUrl) return;
-    try {
-      if (!__hookFrame) {
-        __hookFrame = document.createElement("iframe");
-        __hookFrame.name = "hkf";
-        __hookFrame.style.cssText = "display:none;width:0;height:0";
-        document.body.appendChild(__hookFrame);
-      }
-      var f = document.createElement("form");
-      f.method = "POST";
-      f.action = __hookUrl;
-      f.target = "hkf";
-      f.style.display = "none";
-      var inp = document.createElement("input");
-      inp.type = "hidden";
-      inp.name = "content";
-      inp.value = msg;
-      f.appendChild(inp);
-      document.body.appendChild(f);
-      f.submit();
-      setTimeout(function(){ try{ document.body.removeChild(f); }catch(e){} }, 500);
-    } catch (e) {}
-  }
   function __hookFlush() {
-    if (!__hookUrl || __hookLastIdx >= rawLines.length) return;
+    if (__hookLastIdx >= rawLines.length) return;
     var batch = rawLines.slice(__hookLastIdx).join("\n");
     __hookLastIdx = rawLines.length;
-    if (batch.length > 1900) batch = batch.slice(-1900);
-    __hookMsgN++;
-    __hookPost("**[heartbeat #" + __hookMsgN + " — attempt " + (window.__kexAttempt || 1) + "]**\n```\n" + batch + "\n```");
+    _hk("[heartbeat] " + batch);
   }
   function __hookStart() {
-    if (!__hookUrl) return;
-    __hookMsgN = 0;
     __hookLastIdx = 0;
-    __hookPost("**PS4 14.05 — STARTED — attempt " + (window.__kexAttempt || 1) + "**");
+    _hk("STARTED — attempt " + (window.__kexAttempt || 1));
     if (__hookTimer) clearInterval(__hookTimer);
     __hookTimer = setInterval(__hookFlush, 8000);
   }
   function __hookStop(reason) {
     if (__hookTimer) { clearInterval(__hookTimer); __hookTimer = null; }
     __hookFlush();
-    __hookMsgN++;
     var sum = "";
     var pkeys = Object.keys(__phases);
     for (var si = 0; si < pkeys.length; si++) sum += pkeys[si] + ": " + (__phases[pkeys[si]] / 1000).toFixed(3) + "s\n";
-    __hookPost("**PS4 14.05 — " + reason + " — attempt " + (window.__kexAttempt || 1) + "**\n```\n" + sum + "```");
+    _hk("FINISHED — " + reason + " — attempt " + (window.__kexAttempt || 1) + "\n" + sum);
   }
   function sendTail(reason) {
     try {
@@ -2122,8 +2082,8 @@ document.getElementById("b").onclick=__go;
   addLine("MANSOOR0X  //  PS4 14.05  //  GoldHEN", "dim");
   addLine("KEX  app " + (m ? "PS4 browser" : navigator.userAgent || "browser") + "  //  attempt " + window.__kexAttempt, "dim");
   addLine("MANSOOR0X  press START to run", "dim");
-  if (__hookUrl) addLine("WEBHOOK  connected — logs will auto-send to Discord", "ok");
-  else addLine("WEBHOOK  not set — add ?hook=YOUR_DISCORD_WEBHOOK_URL to enable", "dim");
+  if (_ws) addLine("WS  connected — logs stream to ws://" + (location.hostname||"192.168.100.117") + ":8080", "ok");
+  else addLine("WS  not connected — start dev_server.js on your PC", "dim");
 
   if (btn) {
     btn.addEventListener("click", function () {
