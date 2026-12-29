@@ -628,8 +628,15 @@ function run(){
             async function workerProbe398(){
               var worker398=null, rpc398=null, markerArr=null, D=0n;
               try{
-                _hk("[8] workerProbe start - about to spawn workers");
-                plog("X1408S-WENTER","workerProbe start");
+                _hk("[8] freeing memory before worker spawn");
+                mU8=null; mU32=null; mU16=null; KNOWN=null;
+                pool=null; trace=null; readBase=null;
+                window.__GOLDBIN=null;
+                try{var _lg=document.getElementById("log"); if(_lg) while(_lg.childNodes.length>5) _lg.removeChild(_lg.firstChild);}catch(e){}
+                try{if(_ws){_ws.close();_ws=null;} _wsQ=null;}catch(e){}
+                await new Promise(function(r){setTimeout(r,100)});
+                _hk=function(){};
+                plog("X1408S-WENTER","workerProbe start (mem freed)");
                 try{ doSys(20,0n,0n,0n,0n,0n,pg398++); ourPid=RW.read32(SCR)>>>0; plog("X1408S-G-T0","getpid rv=0x"+ourPid.toString(16)+" pg="+pg398); }catch(e){ plog("X1408S-G-T0ERR",String(e)); }
                 plog("X1408S-WORKER-SPAWN","url=/rpc_worker.js");
                 try{ worker398=new Worker("rpc_worker.js?v="+Date.now()); }catch(e){ plog("X1408S-WSPAWNERR",String(e)); return; }
@@ -824,114 +831,8 @@ function run(){
                   }
                   if(!rig2) throw new Error("w2 failed all tries");
                   plog("X1408S-W2-READY","worker2 rig ready");
-                  var wireWorkerRig=async function(rpcObj, sentLo, sentHi, tag, Dx){
-                    if(!Dx) throw new Error(tag+" marker notfound");
-                    var storage=RW.read64(Dx+0x10n);
-                    var cell=RW.read64(storage+8n);
-                    var bfly=RW.read64(cell+8n);
-                    var wL=0n,wM=0n,wV=0n;
-                    var ptrish=function(v){ var hi=v>>32n,lo=v&0xffffffffn; return hi>0n&&hi<0x10000n&&(lo&7n)===0n; };
-                    for(var kk=1;kk<=12;kk++){
-                      var val=RW.read64(bfly-BigInt(8*kk));
-                      if(!ptrish(val)) continue;
-                      var inl=RW.read64(val+0x10n), len=RW.read32(val+0x18n)>>>0;
-                      var ilo=inl&0xffffffffn, ihi=inl>>32n;
-                      if(ihi===0n&&ilo===2n){ if(!wL) wL=val; }
-                      else if(ihi>0n&&len===6){ if(!wM) wM=val; }
-                      else if(ihi>0n&&len===0x30){ if(!wV) wV=val; }
-                    }
-                    if(!wL||!wM||!wV) throw new Error(tag+" walk failed");
-                    RW.write64(wM+0x10n,wV);
-                    var setupRet=await rpcObj("setup",Number(wL&0xffffffffn),Number((wL>>32n)&0xffffffffn));
-                    var arwRet=await rpcObj("readU32",Number(Dx&0xffffffffn),Number((Dx>>32n)&0xffffffffn),4);
-                    var arm=await rpcObj("armPivot",Number(G.G0&0xffffffffn),Number((G.G0>>32n)&0xffffffffn));
-                    var cx=await rpcObj("makeCtx",0x10000);
-                    var rig={rpc:rpcObj,S:pair398(cx.S),P:pair398(cx.P),K:pair398(cx.K),F:pair398(cx.F),D:Dx,size:65536};
-                    RW.write64(rig.S+0x00n,G.G1); RW.write64(rig.S+0x08n,rig.P); RW.write64(rig.S+0x10n,G.G3); RW.write64(rig.S+0x18n,G.G2);
-                    RW.write64(rig.P+0x00n,rig.P); RW.write64(rig.P+0x20n,G.G4); RW.write64(rig.P+0xe0n,G.G5);
-                    return rig;
-                  };
-                  var scanMarkersAll=async function(list){
-                    var t0=__ms();
-                    var mapped=enumMappedFast(0x212000000n,"X1408S-MC-ENUM");
-                    RW.setWindow(0x200000000n);
-                    var BASE=0x200000000n;
-                    var pages=[];
-                    for(var mi=0; mi<mapped.length; mi++){ if(mapped[mi]>=0x200400000n) pages.push(mapped[mi]); }
-                    var haveSock=ensureScanSock();
-                    var want={};
-                    for(var i=0;i<list.length;i++){ want[(list[i].lo>>>0)+":"+(list[i].hi>>>0)]=i; }
-                    var res=new Array(list.length).fill(0n);
-                    var found=0;
-                    var take=function(pgA){
-                      var off=Number(pgA-BASE)+0x220;
-                      var u32=new Uint32Array(srcView.buffer,off,2);
-                      var key=(u32[0]>>>0)+":"+(u32[1]>>>0);
-                      var wi=want[key];
-                      if(wi!==undefined && res[wi]===0n){ res[wi]=pgA+0x220n; found++; }
-                    };
-                    if(haveSock){
-                      var HBV=new DataView(srcView.buffer);
-                      var RES=baseAddr+0x6400n; var resOff=Number(RES-BASE);
-                      var scratchAddr=baseAddr+0x7000n; var scratchOff=Number(scratchAddr-BASE);
-                      var writeStub=mp+BigInt(SYSOFF[4]), recvStub=mp+BigInt(SYSOFF[29]);
-                      var qOff=0; function W(v){ HBV.setBigUint64(qOff, BigInt(v), true); qOff+=8; }
-                      var N=16;
-                      for(var pi=0; pi<pages.length && found<list.length; pi+=N){
-                        var cnt=Math.min(N, pages.length-pi);
-                        qOff=scratchOff;
-                        for(var j=0;j<cnt;j++){
-                          var pg=pages[pi+j];
-                          W(GD_POP_RDI); W(scanTxFd); W(GD_POP_RSI); W(pg+0x220n); W(GD_POP_RDX); W(8n); W(GD_POP_RAX); W(writeStub); W(GD_JMP_RAX);
-                          W(GD_POP_RDX); W(RES+BigInt(j)*8n); W(GD_MOV_RDX_RAX);
-                          W(GD_POP_RDI); W(scanRxFd); W(GD_POP_RSI); W(scanDrain); W(GD_POP_RDX); W(16n); W(GD_POP_RCX); W(0x80n); W(GD_POP_R8); W(0n); W(GD_POP_R9); W(0n); W(GD_POP_RAX); W(recvStub); W(GD_JMP_RAX);
-                        }
-                        W(GD_POP_RDX); W(SCR); W(GD_MOV_RDX_RAX); W(GD_POP_RCX);
-                        for(var ti=0; ti<tailC.length; ti++) W(tailC[ti]);
-                        dv.setBigUint64(0x280, GD_POP_RDI, true);
-                        dv.setBigUint64(0x288, scratchAddr, true);
-                        dv.setBigUint64(0x290, GD_MRSP_RDI, true);
-                        trig(22);
-                        for(var j2=0; j2<cnt && found<list.length; j2++){
-                          if(HBV.getBigUint64(resOff+j2*8, true)===8n) take(pages[pi+j2]);
-                        }
-                        if((pi%256)===0) plog("X1408S-SCANP","mi="+pi+" found="+found+" ms="+(__ms()-t0));
-                      }
-                    } else {
-                      for(var ri=0; ri<pages.length && found<list.length; ri++) take(pages[ri]);
-                    }
-                    plog("X1408S-MC-FOUND","found="+found+"/"+list.length+" ms="+(__ms()-t0));
-                    return res;
-                  };
-                  var PARK_N=(cachedMapped && cachedMapped.length>12000)?4:((cachedMapped && cachedMapped.length>8000)?5:6);
-                  var parkSpecs=new Array(PARK_N);
-                  await Promise.all(Array.apply(null,{length:PARK_N}).map(function(_,piw){
-                    return (async function(){
-                      var ww=new Worker("rpc_worker.js?v="+Date.now()); keep.push(ww);
-                      var rc=makeRpc398(ww);
-                      await rc("ping");
-                      var lo=(0x50000000 + piw*0x20000)>>>0, hi=(0x60000000 + piw*0x20000)>>>0;
-                      var ma=await rc("init",lo,hi); keep.push(ma);
-                      if((ma[0]>>>0)!==lo || (ma[1]>>>0)!==hi){ plog("X1408S-PINITBAD","i="+piw); }
-                      parkSpecs[piw]={w:ww, rpc:rc, lo:lo, hi:hi, tag:"p"+piw};
-                    })();
-                  }));
-                  _hk("[9] parkWorkers spawned n="+parkSpecs.length);
-                  plog("X1408S-PSPAWN-DONE","n="+parkSpecs.length);
-                  var md=await scanMarkersAll(parkSpecs);
                   var parkWorkers=[];
-                  var __wireRes=new Array(parkSpecs.length);
-                  await Promise.all(parkSpecs.map(function(ps,piw2){
-                    if(!md[piw2]){ plog("X1408S-PMISS","i="+piw2); return Promise.resolve(); }
-                    return (async function(){
-                      try{
-                        var rg=await wireWorkerRig(ps.rpc, ps.lo, ps.hi, ps.tag, md[piw2]);
-                        __wireRes[piw2]={rig:rg, sLo:Number(rg.S&0xffffffffn), sHi:Number((rg.S>>32n)&0xffffffffn)};
-                      }catch(e){ plog("X1408S-PWIREERR","i="+piw2+" err="+String(e)); }
-                    })();
-                  }));
-                  for(var piw3=0; piw3<__wireRes.length; piw3++){ if(__wireRes[piw3]) parkWorkers.push(__wireRes[piw3]); }
-                  plog("X1408S-PARKSREADY","n="+parkWorkers.length);
+                  plog("X1408S-PARKSREADY","n=0 (parks eliminated to save memory)");
                   var s2Lo=Number(rig2.S&0xffffffffn), s2Hi=Number((rig2.S>>32n)&0xffffffffn);
                   var wBuildCalls=function(rig,calls,startAddr,doneAddr,finalSave,delayCalls){
                     var insts=[];
@@ -1128,13 +1029,7 @@ function run(){
                   var sub1Setup=function(){ RW.write32(A1,1); RW.write16(A1+8n,0xa5a5); RW.write64(A1+0x10n,0n); RW.write64(A1+0x18n,0n); RW.write64(A1+0x20n,0n); RW.write64(A1+0x28n,0n); };
                   var sub0Orig=function(){ RW.write32(A1,0); RW.write64(A1+8n,0n); RW.write64(A1+0x10n,0n); RW.write64(A1+0x18n,0n); RW.write64(A1+0x20n,MBUF); RW.write64(A1+0x28n,0n); };
                   var parkRigs=[];
-                  for(var ep=0; ep<parkWorkers.length; ep++){
-                    var eb=PAD+0x1100n+BigInt(ep)*0x60n;
-                    parkRigs.push({rig:parkWorkers[ep].rig, sLo:parkWorkers[ep].sLo, sHi:parkWorkers[ep].sHi, a0:eb, da:eb+0x20n, flg:eb+0x58n});
-                  }
-                  for(var tkill=0; tkill<parkSpecs.length; tkill++){ try{ parkSpecs[tkill].w.terminate(); }catch(e){} }
-                  parkSpecs=null;
-                  plog("X1408S-PARKS","n="+parkRigs.length+" (park workers freed)");
+                  plog("X1408S-PARKS","n=0 (no park workers)");
                   
                   var wr64only=async function(addr,val){ await rig1.rpc("writeU32", Number(addr&0xffffffffn), Number((addr>>32n)&0xffffffffn), [Number(val&0xffffffffn), Number((val>>32n)&0xffffffffn)]); };
                   var sh=[
