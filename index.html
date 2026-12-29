@@ -402,7 +402,7 @@ function run(){
             var big=new DataView(srcView.buffer);
             var bufField=bufferPtr+BigInt(dataOff);
             var RW={ base:0n, view:null,
-              setWindow:function(base){ var nb=base & ~0xffffffffn; if(nb===this.base && this.view) return this; big.setBigUint64(Number(bufField-heapBase), nb, true); this.view=new DataView(srcView.buffer); this.base=nb; return this; },
+              setWindow:function(base){ var nb=base & ~0xffffffffn; if(nb===0n) nb=0x1000n; if(nb===this.base && this.view) return this; big.setBigUint64(Number(bufField-heapBase), nb, true); this.view=new DataView(srcView.buffer); this.base=nb; return this; },
               _o:function(addr){ this.setWindow(addr); return Number(addr-this.base); },
               read8:function(addr){ var o=this._o(addr); return this.view.getUint8(o); },
               read16:function(addr){ var o=this._o(addr); return this.view.getUint16(o,true); },
