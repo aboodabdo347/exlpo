@@ -1022,9 +1022,7 @@ function run(){
                           RW.write64(parkRigs[fi].rig.F,0xdeadbeefn);
                           pfires.push(parkRigs[fi].rig.rpc("fire",parkRigs[fi].sLo,parkRigs[fi].sHi));
                         }
-                        busyWait(1.0);
-                        var yPre=Date.now()+8, yPn=0;
-                        while(Date.now()<yPre && yPn<120){ doSys(331,0n,0n,0n,0n,0n,pg398++); yPn++; }
+                        busyWait(0.3);
                       }
                       _hk("[28h] firing W1 hold");
                       var wHold=rig1.rpc("fire",s1Lo,s1Hi);
