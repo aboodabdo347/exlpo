@@ -579,12 +579,17 @@ function run(){
                   var w2=await wireWorker("W2",0xbeef1234,0x12345678);
                   _hk("[8w3] W1+W2 established, spawning "+NPARK+" park workers");
                   for(var pi=0;pi<NPARK;pi++){
-                    var ptag="P"+(pi+1);
-                    var sL=0xaaaa0001+pi, sH=0xbbbb0001+pi;
-                    _hk("[8p] spawning "+ptag);
-                    parkW.push(await wireWorker(ptag,sL,sH));
+                    try{
+                      var ptag="P"+(pi+1);
+                      var sL=0xaaaa0001+pi, sH=0xbbbb0001+pi;
+                      _hk("[8p] spawning "+ptag);
+                      parkW.push(await wireWorker(ptag,sL,sH));
+                    }catch(pe){
+                      plog("X1408S-P"+(pi+1)+"-FAIL",String(pe));
+                      _hk("[8p-skip] P"+(pi+1)+": "+String(pe));
+                    }
                   }
-                  _hk("[8w4] all workers established (2+"+NPARK+")");
+                  _hk("[8w4] workers done: 2 rigs + "+parkW.length+" park");
                 }catch(e){
                   plog("X1408S-WORKER-FAIL",String(e));
                   _hk("[8w-fail] "+String(e));
@@ -990,7 +995,7 @@ function run(){
                       RW.write64(pr.a0,BigInt(pid)<<32n); RW.write64(pr.a0+8n,0n); RW.write64(pr.a0+0x10n,0n);
                       zR(pr.da,0x30); RW.write32(pr.da,1); RW.write32(pr.da+4n,pid);
                       RW.write32(pr.flg,0); RW.write32(pr.flg+4n,0);
-                      wBuildCalls(pr.rig,[{num:340,args:[3n,SIGM,0n]},{num:54,args:[fd398,cmdDce,pr.a0],save:pr.rig.F},{num:54,args:[3n,0x20000000n,0n]}],0n,0n,pr.rig.F+0x30n,0);
+                      wBuildCalls(pr.rig,[{num:340,args:[3n,SIGM,0n]},{num:54,args:[fd398,cmdDce,pr.a0],save:pr.rig.F},{num:54,args:[3n,0x20000000n,0n]}],pr.flg,0n,pr.rig.F+0x30n,0);
                     }
                     sub1Setup();
                     var tH0=Date.now();
@@ -1010,20 +1015,29 @@ function run(){
                       RW.write32(FLG2,0); RW.write32(FLGW,0);
                       var s1Lo=Number(rig1.S&0xffffffffn), s1Hi=Number((rig1.S>>32n)&0xffffffffn);
                       var s2Lo=Number(rig2.S&0xffffffffn), s2Hi=Number((rig2.S>>32n)&0xffffffffn);
+                      var pfires=[];
+                      if(pn>0){
+                        _hk("[28p] firing "+pn+" park workers first");
+                        for(var fi=0;fi<pn;fi++){
+                          RW.write64(parkRigs[fi].rig.F,0xdeadbeefn);
+                          RW.write32(parkRigs[fi].flg,0);
+                          pfires.push(parkRigs[fi].rig.rpc("fire",parkRigs[fi].sLo,parkRigs[fi].sHi));
+                        }
+                        busyWait(1.0);
+                        var yPre=Date.now()+8, yPn=0;
+                        while(Date.now()<yPre && yPn<120){ doSys(331,0n,0n,0n,0n,0n,pg398++); yPn++; }
+                      }
                       _hk("[28h] firing W1 hold (async)");
                       var wHold=rig1.rpc("fire",s1Lo,s1Hi);
                       var dl=Date.now()+1000;
                       while((RW.read32(FLG2)>>>0)!==1 && Date.now()<dl){}
                       var flg2ok=(RW.read32(FLG2)>>>0)===1;
                       busyWait(0.4);
-                      var pfires=[];
-                      for(var fi=0;fi<pn;fi++){
-                        RW.write64(parkRigs[fi].rig.F,0xdeadbeefn);
-                        pfires.push(parkRigs[fi].rig.rpc("fire",parkRigs[fi].sLo,parkRigs[fi].sHi));
-                      }
-                      _hk("[28h2] FLG2="+flg2ok+", park="+pn+" fired, yield");
                       var yEnd=Date.now()+12, yN=0;
                       while(Date.now()<yEnd && yN<240){ doSys(331,0n,0n,0n,0n,0n,pg398++); yN++; }
+                      var pStat="";
+                      for(var fi=0;fi<pn;fi++) pStat+=" p"+fi+"=0x"+RW.read64(parkRigs[fi].rig.F).toString(16)+"/f="+(RW.read32(parkRigs[fi].flg)>>>0);
+                      _hk("[28h2] FLG2="+flg2ok+" park:"+pStat);
                       _hk("[28a] firing W2 delete+spray (async) n="+c2.length);
                       var t2s=Date.now();
                       var wDel=rig2.rpc("fire",s2Lo,s2Hi);
