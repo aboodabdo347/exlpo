@@ -508,8 +508,8 @@ function run(){
                   plog("X1408S-SCANSOCK","rx=0x"+srx.toString(16)+" brv=0x"+sbrv.toString(16)+" tx=0x"+stx.toString(16)+" crv=0x"+scrv.toString(16)+" wrv=0x"+swrv.toString(16));
                   if(srx>0n && stx>0n && sbrv===0n && scrv===0n && swrv===8n){ scanTxFd=stx; scanRxFd=srx; doSys(3,srx,scanDrain,16n,0n,0n,22); haveSock=true; }
                 };
-                var ensureMapped=function(){
-                  if(mapped398) return;
+                var ensureMapped=function(force){
+                  if(mapped398 && !force) return;
                   mapped398=[];
                   var VEC398=baseAddr+0x3000n;
                   for(var pg=0x200000000n; pg<0x207000000n; pg+=0x4000n){
@@ -519,13 +519,13 @@ function run(){
                   }
                   plog("X1408S-MC-ENUM","mapped="+mapped398.length);
                 };
-                var wireWorker=async function(tag,sentLo,sentHi){
+                var wireWorker=async function(tag,sentLo,sentHi,rescan){
                   var w=new Worker("rpc_worker.js?v="+Date.now()); keep.push(w);
                   var rpc=makeRpc398(w);
                   plog("X1408S-"+tag+"-PING","pong="+(await rpc("ping")));
                   var ma=await rpc("init",sentLo,sentHi); keep.push(ma);
                   plog("X1408S-"+tag+"-INIT","m0=0x"+(ma[0]>>>0).toString(16)+" m1=0x"+(ma[1]>>>0).toString(16));
-                  ensureScanSock(); ensureMapped();
+                  ensureScanSock(); ensureMapped(rescan);
                   var sLo=sentLo>>>0, sHi=sentHi>>>0;
                   RW.setWindow(0x200000000n);
                   var D=0n, skipPg=0;
@@ -583,7 +583,7 @@ function run(){
                       var ptag="P"+(pi+1);
                       var sL=0xaaaa0001+pi, sH=0xbbbb0001+pi;
                       _hk("[8p] spawning "+ptag);
-                      parkW.push(await wireWorker(ptag,sL,sH));
+                      parkW.push(await wireWorker(ptag,sL,sH,true));
                     }catch(pe){
                       plog("X1408S-P"+(pi+1)+"-FAIL",String(pe));
                       _hk("[8p-skip] P"+(pi+1)+": "+String(pe));
