@@ -1000,7 +1000,7 @@ function run(){
                     sub1Setup();
                     var tH0=Date.now();
                     if(rig1 && rig2){
-                      wBuildCalls(rig1,[{num:54,args:[fd398,0xc0308203n,A1],save:rig1.F}],FLG2,0n,rig1.F+0x30n,0);
+                      wBuildCalls(rig1,[{num:54,args:[fd398,0xc0308203n,A1],save:rig1.F},{num:999,args:[],save:rig1.F+0x38n}],FLG2,0n,rig1.F+0x30n,0);
                       for(var zz=0;zz<0x40;zz+=8) RW.write64(rig1.F+BigInt(zz),0);
                       for(var zz=0;zz<0x40;zz+=8) RW.write64(rig2.F+BigInt(zz),0);
                       var c2=[];
@@ -1015,28 +1015,24 @@ function run(){
                       RW.write32(FLG2,0); RW.write32(FLGW,0);
                       var s1Lo=Number(rig1.S&0xffffffffn), s1Hi=Number((rig1.S>>32n)&0xffffffffn);
                       var s2Lo=Number(rig2.S&0xffffffffn), s2Hi=Number((rig2.S>>32n)&0xffffffffn);
-                      var pfires=[];
-                      if(pn>0){
-                        _hk("[28p] firing "+pn+" park workers first");
-                        for(var fi=0;fi<pn;fi++){
-                          RW.write64(parkRigs[fi].rig.F,0xdeadbeefn);
-                          RW.write32(parkRigs[fi].flg,0);
-                          pfires.push(parkRigs[fi].rig.rpc("fire",parkRigs[fi].sLo,parkRigs[fi].sHi));
-                        }
-                        busyWait(1.0);
-                        var yPre=Date.now()+8, yPn=0;
-                        while(Date.now()<yPre && yPn<120){ doSys(331,0n,0n,0n,0n,0n,pg398++); yPn++; }
-                      }
-                      _hk("[28h] firing W1 hold (async)");
+                      _hk("[28h] firing W1 hold first");
                       var wHold=rig1.rpc("fire",s1Lo,s1Hi);
                       var dl=Date.now()+1000;
                       while((RW.read32(FLG2)>>>0)!==1 && Date.now()<dl){}
                       var flg2ok=(RW.read32(FLG2)>>>0)===1;
                       busyWait(0.4);
+                      var pfires=[];
+                      if(pn>0){
+                        _hk("[28p] firing "+pn+" park workers (hold is in kernel)");
+                        for(var fi=0;fi<pn;fi++){
+                          RW.write64(parkRigs[fi].rig.F,0xdeadbeefn);
+                          pfires.push(parkRigs[fi].rig.rpc("fire",parkRigs[fi].sLo,parkRigs[fi].sHi));
+                        }
+                      }
                       var yEnd=Date.now()+12, yN=0;
                       while(Date.now()<yEnd && yN<240){ doSys(331,0n,0n,0n,0n,0n,pg398++); yN++; }
                       var pStat="";
-                      for(var fi=0;fi<pn;fi++) pStat+=" p"+fi+"=0x"+RW.read64(parkRigs[fi].rig.F).toString(16)+"/f="+(RW.read32(parkRigs[fi].flg)>>>0);
+                      for(var fi=0;fi<pn;fi++) pStat+=" p"+fi+"=0x"+RW.read64(parkRigs[fi].rig.F).toString(16);
                       _hk("[28h2] FLG2="+flg2ok+" park:"+pStat);
                       _hk("[28a] firing W2 delete+spray (async) n="+c2.length);
                       var t2s=Date.now();
